@@ -10,7 +10,7 @@ RUN  rm -rf /usr/local/tomcat/webapps/ROOT/*
 COPY webapp/ /usr/local/tomcat/webapps/ROOT/
 
 #.Change.the.default .shell to bash
-RUN 1n -sf /bin/bash /bin/sh
+RUN ln -sf /bin/bash /bin/sh
 
 # Expose.the.default. Tomcat port
 EXPOSE 8080
