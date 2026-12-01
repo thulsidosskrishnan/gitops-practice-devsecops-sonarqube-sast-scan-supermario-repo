@@ -47,6 +47,19 @@ jobs:
           hide-progress: true
           vuln-type: os,library
 
+      - name: Generate HTML vulnerability report
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: thulsidk1/supermariogitopsproject:latest
+          format: template
+          template: "@contrib/html.tpl"
+          output: trivy-report.html
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          hide-progress: true
+          vuln-type: os,library
+
       - name: Upload SARIF report to GitHub Security
         uses: github/codeql-action/upload-sarif@v3
         with:
@@ -56,4 +69,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: trivy-vulnerability-report
-          path: trivy-results.sarif
+          path: |
+            trivy-results.sarif
+            trivy-report.html
