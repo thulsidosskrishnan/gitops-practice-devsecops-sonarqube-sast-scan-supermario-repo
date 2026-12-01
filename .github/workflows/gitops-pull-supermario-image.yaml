@@ -1,0 +1,30 @@
+name: "Pull and scan Super Mario Docker image with Trivy"
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Build and push Super Mario Docker image with dynamic tag to Docker Hub"
+    types:
+      - completed
+
+jobs:
+  pull_and_scan_supermario_docker_image:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Login to Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+      - name: Pull Docker image
+        run: docker pull thulsidk1/supermariogitopsproject:latest
+
+      - name: Run Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: thulsidk1/supermariogitopsproject:latest
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          vuln-type: os,library
