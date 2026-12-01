@@ -51,21 +51,80 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: thulsidk1/supermariogitopsproject:latest
-          format: template
-          template: "@contrib/html.tpl"
-          output: trivy-report.html
+          format: json
+          output: trivy-report.json
           exit-code: "0"
           ignore-unfixed: true
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
           hide-progress: true
           vuln-type: os,library
 
+      - name: Convert JSON report to HTML
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import html
+          import json
+
+          with open("trivy-report.json", encoding="utf-8") as source:
+              report = json.load(source)
+
+          rows = []
+          for result in report.get("Results", []) or []:
+              target = result.get("Target", "")
+              for vulnerability in result.get("Vulnerabilities", []) or []:
+                  rows.append(
+                      "<tr>"
+                      f"<td>{html.escape(vulnerability.get('Severity', 'UNKNOWN'))}</td>"
+                      f"<td>{html.escape(vulnerability.get('VulnerabilityID', ''))}</td>"
+                      f"<td>{html.escape(vulnerability.get('PkgName', ''))}</td>"
+                      f"<td>{html.escape(vulnerability.get('InstalledVersion', ''))}</td>"
+                      f"<td>{html.escape(vulnerability.get('FixedVersion', ''))}</td>"
+                      f"<td>{html.escape(target)}</td>"
+                      f"<td>{html.escape(vulnerability.get('Title', ''))}</td>"
+                      "</tr>"
+                  )
+
+          table_rows = "".join(rows) if rows else "<tr><td colspan='7'>No vulnerabilities found</td></tr>"
+          page = f"""<!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>Trivy Vulnerability Report</title>
+            <style>
+              body {{ font-family: Arial, sans-serif; margin: 24px; }}
+              table {{ border-collapse: collapse; width: 100%; }}
+              th, td {{ border: 1px solid #ddd; padding: 8px; vertical-align: top; }}
+              th {{ background: #202b33; color: white; text-align: left; }}
+              tr:nth-child(even) {{ background: #f5f5f5; }}
+              td:first-child {{ font-weight: bold; }}
+            </style>
+          </head>
+          <body>
+            <h1>Trivy Vulnerability Report</h1>
+            <p>Image: thulsidk1/supermariogitopsproject:latest</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Severity</th><th>Vulnerability ID</th><th>Package</th>
+                  <th>Installed</th><th>Fixed</th><th>Target</th><th>Title</th>
+                </tr>
+              </thead>
+              <tbody>{table_rows}</tbody>
+            </table>
+          </body>
+          </html>
+          """
+          with open("trivy-report.html", "w", encoding="utf-8") as destination:
+              destination.write(page)
+          PY
+
       - name: Upload SARIF report to GitHub Security
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: trivy-results.sarif
 
-      - name: Upload Trivy SARIF artifact
+      - name: Upload Trivy reports artifact
         uses: actions/upload-artifact@v4
         with:
           name: trivy-vulnerability-report
