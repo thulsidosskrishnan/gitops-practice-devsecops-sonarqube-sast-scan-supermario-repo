@@ -14,18 +14,15 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v3
-
-      - name: Set image version
-        shell: bash
-        run: |
-          current_version=$(cat version.txt)
-          image_version=$((current_version + 1))
-          echo "VERSION=$image_version" >> "$GITHUB_ENV"
    
       - name: Login to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
  
       - name: Build and Push Docker Image
         run: |
-          docker build -t docker.io/thulsidk1/supermariogitopsproject:${{ env.VERSION }} .
-          docker push docker.io/thulsidk1/supermariogitopsproject:${{ env.VERSION }}
+          docker build \
+            -t thulsidk1/supermariogitopsproject:1.0.${{ github.run_number }} \
+            -t thulsidk1/supermariogitopsproject:latest \
+            .
+          docker push thulsidk1/supermariogitopsproject:1.0.${{ github.run_number }}
+          docker push thulsidk1/supermariogitopsproject:latest
